@@ -52,6 +52,8 @@ export class SettingsService {
       longitude: settings.longitude,
       deliveryEnabled: settings.deliveryEnabled,
       deliveryFee: settings.deliveryFee,
+      deliveryRadiusKm: settings.deliveryRadiusKm,
+      deliveryTiers: settings.deliveryTiers,
       freeDeliveryMinimum: settings.freeDeliveryMinimum,
       estimatedDeliveryMinutes: settings.estimatedDeliveryMinutes,
       currency: settings.currency,

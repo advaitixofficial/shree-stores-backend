@@ -32,7 +32,7 @@ const StoreSettingsSchema = new Schema<IStoreSettings>(
         { maxDistance: 40, fee: 50 },
       ]
     },
-    freeDeliveryMinimum: { type: Number, required: true, default: 300 },
+    freeDeliveryMinimum: { type: Number, required: true, default: 249 },
     estimatedDeliveryMinutes: { type: Number, required: true, default: 45 },
     
     // Formatting
