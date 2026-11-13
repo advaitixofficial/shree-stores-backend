@@ -14,6 +14,19 @@ export class AuthService {
    */
   static async sendOtp(phoneInput: string): Promise<string> {
     const phone = normalizePhone(phoneInput);
+
+    // ── Demo account bypass for Google Play Store review ──────────────────────
+    // Set DEMO_PHONE and DEMO_OTP in environment variables.
+    // e.g. DEMO_PHONE=9876543210  DEMO_OTP=583921
+    const demoPhone = env.DEMO_PHONE ? normalizePhone(env.DEMO_PHONE) : null;
+    if (demoPhone && phone === demoPhone) {
+      const demoOtp = env.DEMO_OTP || '583921';
+      await redisOps.set(`otp:${phone}`, demoOtp, env.OTP_EXPIRY_MINUTES * 60);
+      logger.info({ phone }, 'Demo account: OTP bypassed with fixed value');
+      return 'OTP sent successfully';
+    }
+    // ─────────────────────────────────────────────────────────────────────────
+
     const otp = generateOtp();
     const redisKey = `otp:${phone}`;
 
@@ -49,6 +62,32 @@ export class AuthService {
    */
   static async verifyOtp(phoneInput: string, otp: string): Promise<{ isNewUser: boolean; tokenPair?: any; user?: any; registrationToken?: string }> {
     const phone = normalizePhone(phoneInput);
+
+    // ── Demo account bypass for Google Play Store review ──────────────────────
+    const demoPhone = env.DEMO_PHONE ? normalizePhone(env.DEMO_PHONE) : null;
+    const demoOtp = env.DEMO_OTP || '583921';
+    if (demoPhone && phone === demoPhone && otp === demoOtp) {
+      let user = await User.findOne({ phone });
+      if (!user) {
+        user = await User.create({
+          firstName: 'Demo',
+          lastName: 'Customer',
+          phone,
+          isVerified: true,
+          isActive: true,
+          role: 'CUSTOMER',
+        });
+      }
+      await User.findByIdAndUpdate(user._id, { lastLoginAt: new Date() });
+      logger.info({ phone }, 'Demo account: successfully verified with fixed OTP');
+      return {
+        isNewUser: false,
+        tokenPair: this.generateTokens(user._id.toString(), 'CUSTOMER'),
+        user: user.toObject ? user.toObject() : user,
+      };
+    }
+    // ─────────────────────────────────────────────────────────────────────────
+
     const redisKey = `otp:${phone}`;
     const savedOtp = await redisOps.get(redisKey);
 

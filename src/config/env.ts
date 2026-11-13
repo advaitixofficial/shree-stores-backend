@@ -51,6 +51,10 @@ const envSchema = z.object({
   // SMS (Fast2SMS)
   FAST2SMS_API_KEY: z.string().default(''),
 
+  // Demo / Review Account (Google Play Store review bypass)
+  DEMO_PHONE: z.string().default(''),  // e.g. '9876543210'
+  DEMO_OTP: z.string().default('583921'), // fixed non-obvious OTP for demo account
+
   // Rate Limiting
   RATE_LIMIT_WINDOW_MS: z.coerce.number().default(900000),
   RATE_LIMIT_MAX_REQUESTS: z.coerce.number().default(100),
