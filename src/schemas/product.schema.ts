@@ -2,11 +2,25 @@ import { z } from 'zod';
 
 const objectIdRegex = /^[0-9a-fA-F]{24}$/;
 
+const parseJsonArray = (val: unknown) => {
+  if (typeof val === 'string') {
+    try {
+      return JSON.parse(val);
+    } catch {
+      return val;
+    }
+  }
+  return val;
+};
+
 const variantSchema = z.object({
   unit: z.string().min(1),
   unitValue: z.coerce.number().positive(),
   price: z.coerce.number().min(0),
-  mrp: z.coerce.number().min(0).optional(),
+  mrp: z.preprocess(
+    (v) => (v === '' || v === null ? undefined : v),
+    z.coerce.number().min(0).optional()
+  ),
   stock: z.coerce.number().min(0),
   sku: z.string().optional(),
 });
@@ -19,7 +33,10 @@ export const createProductBaseSchema = z.object({
     descriptionHindi: z.string().optional(),
     category: z.string().regex(objectIdRegex, 'Invalid category ID'),
     brand: z.string().optional(),
-    variants: z.array(variantSchema).min(1, 'At least one variant is required').optional(), // made optional to handle parsing later, but controller validates it
+    variants: z.preprocess(
+      parseJsonArray,
+      z.array(variantSchema).min(1, 'At least one variant is required')
+    ),
     discountType: z.enum(['PERCENTAGE', 'FIXED']).optional(),
     discountValue: z.coerce.number().min(0).optional(),
     lowStockThreshold: z.coerce.number().min(0).default(5),

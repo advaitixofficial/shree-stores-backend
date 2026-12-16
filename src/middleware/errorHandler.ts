@@ -49,7 +49,7 @@ export function errorHandler(
   if (statusCode >= 500) {
     logger.error({ err, req: { method: req.method, url: req.url, ip: req.ip } }, 'Unhandled Exception');
   } else {
-    logger.debug({ err: err.message, status: statusCode }, 'Operational Error');
+    logger.debug({ err: err.message, errors, status: statusCode }, 'Operational Error');
   }
 
   // Hide stack trace in production
