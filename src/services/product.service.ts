@@ -72,8 +72,8 @@ export class ProductService {
    * Admin: Create product
    */
   static async createProduct(data: any, files?: Express.Multer.File[]) {
-    // Generate slug
-    const slug = generateSlug(data.name);
+    // Generate slug (fallback if name contains only non-Latin characters)
+    const slug = generateSlug(data.name) || `product-${Date.now()}`;
     const existing = await Product.findOne({ slug }).lean();
     
     if (existing) {
@@ -104,7 +104,7 @@ export class ProductService {
 
     // Handle image uploads
     const images = [];
-    let thumbnail = null;
+    let thumbnail;
 
     if (files && files.length > 0) {
       for (const file of files) {
@@ -137,7 +137,7 @@ export class ProductService {
    */
   static async updateProduct(id: string, data: any) {
     if (data.name) {
-      data.slug = generateSlug(data.name);
+      data.slug = generateSlug(data.name) || `product-${id}`;
       const existing = await Product.findOne({ slug: data.slug, _id: { $ne: id } }).lean();
       if (existing) throw new BadRequestError('Product with similar name already exists');
     }

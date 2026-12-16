@@ -54,7 +54,7 @@ const ProductSchema = new Schema<IProduct>(
   }
 );
 
-// Indexes (slug & sku indexes are auto-created by unique:true)
+// Indexes (slug index is auto-created by unique:true)
 ProductSchema.index({ category: 1 });
 ProductSchema.index({ isActive: 1, isAvailable: 1 });
 ProductSchema.index({ isFeatured: 1 });

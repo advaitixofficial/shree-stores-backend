@@ -40,6 +40,8 @@ export async function connectDatabase(): Promise<void> {
         mongoose.set('debug', false);
       }
 
+      await dropLegacyProductIndexes();
+
       return;
     } catch (err) {
       retries++;
@@ -64,5 +66,32 @@ export async function disconnectDatabase(): Promise<void> {
     logger.info('🔌 MongoDB disconnected gracefully');
   } catch (err) {
     logger.error({ err }, '❌ Error disconnecting MongoDB');
+  }
+}
+
+/**
+ * Drops stale unique indexes left behind from legacy Product schema versions
+ * (e.g. `sku_1` before multi-variant SKU support was introduced).
+ */
+async function dropLegacyProductIndexes(): Promise<void> {
+  try {
+    const productsCollection = mongoose.connection.collection('products');
+    const indexes = await productsCollection.indexes();
+
+    for (const idx of indexes) {
+      const isLegacySkuUnique =
+        idx.name === 'sku_1' ||
+        (idx.unique && idx.key && ('sku' in idx.key || 'variants.sku' in idx.key));
+
+      if (isLegacySkuUnique && idx.name) {
+        await productsCollection.dropIndex(idx.name);
+        logger.info(`🧹 Dropped legacy unique index "${idx.name}" on products collection`);
+      }
+    }
+  } catch (err: any) {
+    // Collection might not exist yet on a fresh database
+    if (err?.codeName !== 'NamespaceNotFound') {
+      logger.warn({ err }, '⚠️ Could not verify/drop legacy product indexes');
+    }
   }
 }
